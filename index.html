@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2-2 Attendance Tracker</title>
+    <style>
+        :root { --primary: #2563eb; --success: #059669; --danger: #dc2626; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); padding: 20px; color: #1e293b; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        
+        .timer-card { background: #1e293b; color: white; padding: 15px; border-radius: 12px; text-align: center; margin-bottom: 25px; }
+        #countdown { font-weight: bold; font-size: 1.2rem; color: #fbbf24; }
+
+        .setup-area { display: flex; gap: 10px; margin-bottom: 20px; }
+        input[type="text"] { flex: 1; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background: #f1f5f9; padding: 12px; text-align: center; font-size: 0.9rem; color: #64748b; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 15px; border-bottom: 1px solid #f1f5f9; text-align: center; }
+        
+        input[type="number"] { width: 75px; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px; text-align: center; font-size: 1rem; }
+        .pct { font-weight: bold; font-size: 1.1rem; min-width: 80px; display: inline-block; }
+        .shortage { color: var(--danger); }
+        .safe { color: var(--success); }
+        
+        .footer-row { background: #f8fafc; font-weight: bold; border-top: 2px solid #1e293b; }
+        .btn { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; transition: 0.2s; }
+        .btn-add { background: var(--primary); color: white; padding: 0 25px; }
+        .btn-save { background: var(--success); color: white; width: 100%; padding: 15px; margin-top: 20px; font-size: 1rem; }
+        .btn-del { color: var(--danger); background: none; font-size: 1.2rem; padding: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="timer-card">
+        Exams start in: <span id="countdown">Loading...</span>
+    </div>
+
+    <h2 style="margin-top:0; text-align: center;">2-2 Attendance Dashboard</h2>
+    
+    <div class="setup-area">
+        <input type="text" id="subInput" placeholder="Add subjects (e.g. EMTL, LCS, Signals)">
+        <button class="btn btn-add" onclick="addBulk()">+ Add</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="text-align: left;">Subject Name</th>
+                <th>Present</th>
+                <th>Total Classes</th>
+                <th>Attendance %</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+        <tfoot>
+            <tr class="footer-row">
+                <td style="text-align: left;">SEMESTER TOTAL</td>
+                <td id="totalP">0</td>
+                <td id="totalT">0</td>
+                <td id="totalPct" class="pct">0%</td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <button class="btn btn-save" onclick="save()">Save All Data</button>
+</div>
+
+<script>
+    let subjects = JSON.parse(localStorage.getItem('attendance_v4')) || [];
+
+    // Exam Countdown - Set for April 26
+    function updateTimer() {
+        const examDate = new Date("April 26, 2026 09:00:00").getTime();
+        const now = new Date().getTime();
+        const diff = examDate - now;
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        document.getElementById("countdown").innerHTML = `${days}d ${hours}h remaining`;
+    }
+    setInterval(updateTimer, 60000);
+    updateTimer();
+
+    // Main Render Function
+    function render() {
+        const body = document.getElementById('tableBody');
+        body.innerHTML = "";
+        
+        subjects.forEach((sub, i) => {
+            const p = sub.present || 0;
+            const t = sub.total || 0;
+            const pct = t > 0 ? ((p / t) * 100).toFixed(1) : 0;
+            
+            body.innerHTML += `
+                <tr id="row-${i}">
+                    <td style="text-align: left;"><strong>${sub.name}</strong></td>
+                    <td><input type="number" value="${p}" oninput="updateVal(${i},'present',this.value)"></td>
+                    <td><input type="number" value="${t}" oninput="updateVal(${i},'total',this.value)"></td>
+                    <td id="pct-${i}" class="pct ${pct < 75 ? 'shortage' : 'safe'}">${pct}%</td>
+                    <td><button class="btn btn-del" onclick="remove(${i})">✕</button></td>
+                </tr>`;
+        });
+        calculateGrandTotal();
+    }
+
+    // Fixed: Update values without losing cursor focus
+    function updateVal(i, key, val) {
+        subjects[i][key] = parseInt(val) || 0;
+        
+        // Update only the specific row percentage text
+        const p = subjects[i].present || 0;
+        const t = subjects[i].total || 0;
+        const pct = t > 0 ? ((p / t) * 100).toFixed(1) : 0;
+        
+        const pctCell = document.getElementById(`pct-${i}`);
+        if (pctCell) {
+            pctCell.innerText = pct + "%";
+            pctCell.className = `pct ${pct < 75 ? 'shortage' : 'safe'}`;
+        }
+        
+        calculateGrandTotal();
+    }
+
+    function calculateGrandTotal() {
+        let gP = 0, gT = 0;
+        subjects.forEach(sub => {
+            gP += (sub.present || 0);
+            gT += (sub.total || 0);
+        });
+
+        const totalPct = gT > 0 ? ((gP / gT) * 100).toFixed(1) : 0;
+        document.getElementById('totalP').innerText = gP;
+        document.getElementById('totalT').innerText = gT;
+        const totalPctCell = document.getElementById('totalPct');
+        totalPctCell.innerText = totalPct + "%";
+        totalPctCell.className = `pct ${totalPct < 75 ? 'shortage' : 'safe'}`;
+    }
+
+    function addBulk() {
+        const val = document.getElementById('subInput').value;
+        if (!val) return;
+        val.split(',').forEach(s => {
+            if(s.trim()) subjects.push({ name: s.trim(), present: 0, total: 0 });
+        });
+        document.getElementById('subInput').value = "";
+        render(); // Full render only when adding new subjects
+    }
+
+    function remove(i) {
+        if(confirm("Delete this subject?")) {
+            subjects.splice(i, 1);
+            render();
+        }
+    }
+
+    function save() {
+        localStorage.setItem('attendance_v4', JSON.stringify(subjects));
+        alert("Success: All data saved to local storage!");
+    }
+
+    // Run on start
+    render();
+</script>
+
+</body>
+</html>
