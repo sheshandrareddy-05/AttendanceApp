@@ -3,168 +3,262 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2-2 Attendance Tracker</title>
+    <title>Attendance Marker Master</title>
     <style>
-        :root { --primary: #2563eb; --success: #059669; --danger: #dc2626; --bg: #f8fafc; }
-        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); padding: 20px; color: #1e293b; }
-        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        :root { --primary: #2563eb; --success: #22c55e; --danger: #ef4444; --warning: #f59e0b; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 10px; padding-bottom: 50px; }
+        .container { max-width: 500px; margin: auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
         
-        .timer-card { background: #1e293b; color: white; padding: 15px; border-radius: 12px; text-align: center; margin-bottom: 25px; }
-        #countdown { font-weight: bold; font-size: 1.2rem; color: #fbbf24; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        h1 { font-size: 1.4rem; color: #1e293b; margin: 0; }
+        .btn-reset { padding: 5px 10px; background: #fee2e2; color: var(--danger); border: none; border-radius: 5px; font-size: 0.8rem; cursor: pointer; }
 
-        .setup-area { display: flex; gap: 10px; margin-bottom: 20px; }
-        input[type="text"] { flex: 1; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; }
+        .bulk-bar { background: #e0f2fe; padding: 10px; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #bae6fd; }
+        .bulk-btn { padding: 6px 12px; background: var(--primary); color: white; border: none; border-radius: 5px; font-size: 0.85rem; cursor: pointer; }
+        .bulk-active { background: var(--success); }
+
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin: 15px 0; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+        .day-name { font-weight: bold; text-align: center; color: #64748b; font-size: 0.8rem; }
+        .day { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid #e2e8f0; cursor: pointer; border-radius: 8px; font-size: 0.9rem; transition: 0.2s; position: relative; }
+        .bulk-mode-on .day:hover { border: 2px solid var(--success); }
+        .today { border: 2px solid var(--primary); font-weight: bold; }
         
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th { background: #f1f5f9; padding: 12px; text-align: center; font-size: 0.9rem; color: #64748b; border-bottom: 2px solid #e2e8f0; }
-        td { padding: 15px; border-bottom: 1px solid #f1f5f9; text-align: center; }
-        
-        input[type="number"] { width: 75px; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px; text-align: center; font-size: 1rem; }
-        .pct { font-weight: bold; font-size: 1.1rem; min-width: 80px; display: inline-block; }
-        .shortage { color: var(--danger); }
-        .safe { color: var(--success); }
-        
-        .footer-row { background: #f8fafc; font-weight: bold; border-top: 2px solid #1e293b; }
-        .btn { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; transition: 0.2s; }
-        .btn-add { background: var(--primary); color: white; padding: 0 25px; }
-        .btn-save { background: var(--success); color: white; width: 100%; padding: 15px; margin-top: 20px; font-size: 1rem; }
-        .btn-del { color: var(--danger); background: none; font-size: 1.2rem; padding: 5px; }
+        .marked { background: #f0fdf4; border-color: var(--success); }
+        .absent-day { background: #fef2f2; border-color: var(--danger); }
+        .holiday-day { background: #fffbeb; border-color: var(--warning); }
+        .dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 3px; }
+        .dot-green { background: var(--success); }
+        .dot-red { background: var(--danger); }
+        .dot-orange { background: var(--warning); }
+
+        .summary-card { margin-top: 20px; padding: 15px; background: #f1f5f9; border-radius: 12px; }
+        .total-avg { font-size: 1.5rem; font-weight: bold; text-align: center; margin-bottom: 10px; }
+        .goal-text { font-size: 0.85rem; text-align: center; color: #475569; margin-bottom: 15px; padding: 5px; background: #fff; border-radius: 5px; }
+        .month-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+        .low-att { color: var(--danger); font-weight: bold; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; z-index: 100; padding: 10px; box-sizing: border-box; }
+        .modal-content { background: white; padding: 20px; border-radius: 15px; width: 100%; max-width: 350px; }
+        .action-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        button { cursor: pointer; font-weight: bold; border-radius: 8px; border: none; }
+        .btn-main { width: 100%; padding: 12px; background: var(--primary); color: white; margin-top: 10px; }
+        .btn-full { background: #dcfce7; color: var(--success); padding: 10px; }
+        .btn-absent { background: #fee2e2; color: var(--danger); padding: 10px; }
+        .btn-holiday { background: #fef3c7; color: var(--warning); padding: 10px; grid-column: span 2; }
+
+        .settings-sec { margin-top: 30px; border-top: 2px dashed #cbd5e1; padding-top: 20px; }
+        input[type="text"] { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; margin-top: 5px; box-sizing: border-box; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <div class="timer-card">
-        Exams start in: <span id="countdown">Loading...</span>
+    <div class="header-top">
+        <h1>Attendance Marker</h1>
+        <button class="btn-reset" onclick="resetAll()">Reset</button>
     </div>
 
-    <h2 style="margin-top:0; text-align: center;">2-2 Attendance Dashboard</h2>
+    <div class="bulk-bar">
+        <span id="bulkStatus" style="font-size: 0.85rem; font-weight: bold; color: #0369a1;">Select Multiple Mode: OFF</span>
+        <button id="bulkToggleBtn" class="bulk-btn" onclick="toggleBulkMode()">Turn ON</button>
+    </div>
     
-    <div class="setup-area">
-        <input type="text" id="subInput" placeholder="Add subjects (e.g. EMTL, LCS, Signals)">
-        <button class="btn btn-add" onclick="addBulk()">+ Add</button>
+    <div class="calendar-header">
+        <button onclick="moveMonth(-1)">←</button>
+        <h3 id="monthLabel" style="margin:0;"></h3>
+        <button onclick="moveMonth(1)">→</button>
     </div>
 
-    <table>
-        <thead>
-            <tr>
-                <th style="text-align: left;">Subject Name</th>
-                <th>Present</th>
-                <th>Total Classes</th>
-                <th>Attendance %</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody id="tableBody"></tbody>
-        <tfoot>
-            <tr class="footer-row">
-                <td style="text-align: left;">SEMESTER TOTAL</td>
-                <td id="totalP">0</td>
-                <td id="totalT">0</td>
-                <td id="totalPct" class="pct">0%</td>
-                <td></td>
-            </tr>
-        </tfoot>
-    </table>
+    <div id="calendarGrid" class="calendar-grid"></div>
 
-    <button class="btn btn-save" onclick="save()">Save All Data</button>
+    <div class="summary-card">
+        <div class="total-avg" id="totalAvg">0%</div>
+        <div class="goal-text" id="goalMessage">Log days to see goal.</div>
+        <div style="text-align: left; margin-top: 10px;">
+            <b>Monthly History:</b>
+            <div id="monthStatsList"></div>
+        </div>
+    </div>
+
+    <div class="settings-sec">
+        <h3>Configure Timetable</h3>
+        <div id="timetableEditor"></div>
+        <button class="btn-main" onclick="saveTimetable()">Save Timetable</button>
+    </div>
+</div>
+
+<div id="modal" class="modal">
+    <div class="modal-content">
+        <h3 id="modalDate" style="margin: 0 0 10px 0;">Date</h3>
+        <div id="periodsList" style="max-height: 200px; overflow-y: auto;"></div>
+        <div class="action-btns">
+            <button class="btn-full" onclick="markFullPresent()">Full Present</button>
+            <button class="btn-absent" onclick="markFullAbsent()">Full Absent</button>
+            <button class="btn-holiday" onclick="markHoliday()">Holiday</button>
+        </div>
+        <button class="btn-main" onclick="saveDay()">Save Selected</button>
+    </div>
 </div>
 
 <script>
-    let subjects = JSON.parse(localStorage.getItem('attendance_v4')) || [];
+    let currentDate = new Date();
+    let isBulkMode = false;
+    let attendanceData = JSON.parse(localStorage.getItem('att_master_v7')) || {};
+    let timetable = JSON.parse(localStorage.getItem('att_tt_v7')) || {
+        1: ["P1", "P2", "P3", "P4", "P5", "P6", "P7"],
+        2: ["P1", "P2", "P3", "P4", "P5", "P6", "P7"],
+        3: ["P1", "P2", "P3", "P4", "P5", "P6", "P7"],
+        4: ["P1", "P2", "P3", "P4", "P5", "P6", "P7"],
+        5: ["P1", "P2", "P3", "P4", "P5", "P6", "P7"],
+        6: ["P1", "P2", "P3", "P4", "P5", "P6", "P7"],
+        0: [] 
+    };
 
-    // Exam Countdown - Set for April 26
-    function updateTimer() {
-        const examDate = new Date("April 26, 2026 09:00:00").getTime();
-        const now = new Date().getTime();
-        const diff = examDate - now;
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-        document.getElementById("countdown").innerHTML = `${days}d ${hours}h remaining`;
-    }
-    setInterval(updateTimer, 60000);
-    updateTimer();
+    function init() {
+        const grid = document.getElementById('calendarGrid');
+        const label = document.getElementById('monthLabel');
+        grid.innerHTML = "";
+        if(isBulkMode) document.body.classList.add('bulk-mode-on');
+        else document.body.classList.remove('bulk-mode-on');
+        
+        const year = currentDate.getFullYear();
+        const month = currentDate.getMonth();
+        label.innerText = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(currentDate);
 
-    // Main Render Function
-    function render() {
-        const body = document.getElementById('tableBody');
-        body.innerHTML = "";
-        
-        subjects.forEach((sub, i) => {
-            const p = sub.present || 0;
-            const t = sub.total || 0;
-            const pct = t > 0 ? ((p / t) * 100).toFixed(1) : 0;
-            
-            body.innerHTML += `
-                <tr id="row-${i}">
-                    <td style="text-align: left;"><strong>${sub.name}</strong></td>
-                    <td><input type="number" value="${p}" oninput="updateVal(${i},'present',this.value)"></td>
-                    <td><input type="number" value="${t}" oninput="updateVal(${i},'total',this.value)"></td>
-                    <td id="pct-${i}" class="pct ${pct < 75 ? 'shortage' : 'safe'}">${pct}%</td>
-                    <td><button class="btn btn-del" onclick="remove(${i})">✕</button></td>
-                </tr>`;
-        });
-        calculateGrandTotal();
-    }
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-    // Fixed: Update values without losing cursor focus
-    function updateVal(i, key, val) {
-        subjects[i][key] = parseInt(val) || 0;
-        
-        // Update only the specific row percentage text
-        const p = subjects[i].present || 0;
-        const t = subjects[i].total || 0;
-        const pct = t > 0 ? ((p / t) * 100).toFixed(1) : 0;
-        
-        const pctCell = document.getElementById(`pct-${i}`);
-        if (pctCell) {
-            pctCell.innerText = pct + "%";
-            pctCell.className = `pct ${pct < 75 ? 'shortage' : 'safe'}`;
+        ["S", "M", "T", "W", "T", "F", "S"].forEach(d => grid.innerHTML += `<div class="day-name">${d}</div>`);
+        for(let i=0; i<firstDay; i++) grid.innerHTML += `<div></div>`;
+
+        for(let i=1; i<=daysInMonth; i++) {
+            const dateKey = `${year}-${month+1}-${i}`;
+            const data = attendanceData[dateKey];
+            let statusClass = data ? (data.status === 'present' ? 'marked' : (data.status === 'absent' ? 'absent-day' : 'holiday-day')) : "";
+            let dot = data ? (data.status === 'present' ? 'green' : (data.status === 'absent' ? 'red' : 'orange')) : "";
+
+            grid.innerHTML += `<div class="day ${statusClass}" onclick="handleDayClick(${year}, ${month}, ${i})">${i}${data ? `<div class="dot dot-${dot}"></div>` : ''}</div>`;
         }
-        
-        calculateGrandTotal();
+        updateStats();
+        renderEditor();
     }
 
-    function calculateGrandTotal() {
-        let gP = 0, gT = 0;
-        subjects.forEach(sub => {
-            gP += (sub.present || 0);
-            gT += (sub.total || 0);
-        });
-
-        const totalPct = gT > 0 ? ((gP / gT) * 100).toFixed(1) : 0;
-        document.getElementById('totalP').innerText = gP;
-        document.getElementById('totalT').innerText = gT;
-        const totalPctCell = document.getElementById('totalPct');
-        totalPctCell.innerText = totalPct + "%";
-        totalPctCell.className = `pct ${totalPct < 75 ? 'shortage' : 'safe'}`;
+    function toggleBulkMode() {
+        isBulkMode = !isBulkMode;
+        const btn = document.getElementById('bulkToggleBtn');
+        const status = document.getElementById('bulkStatus');
+        if(isBulkMode) {
+            btn.innerText = "Done";
+            btn.classList.add('bulk-active');
+            status.innerText = "Select Multiple Mode: ON (Tapping marks Present)";
+        } else {
+            btn.innerText = "Turn ON";
+            btn.classList.remove('bulk-active');
+            status.innerText = "Select Multiple Mode: OFF";
+        }
+        init();
     }
 
-    function addBulk() {
-        const val = document.getElementById('subInput').value;
-        if (!val) return;
-        val.split(',').forEach(s => {
-            if(s.trim()) subjects.push({ name: s.trim(), present: 0, total: 0 });
-        });
-        document.getElementById('subInput').value = "";
-        render(); // Full render only when adding new subjects
-    }
-
-    function remove(i) {
-        if(confirm("Delete this subject?")) {
-            subjects.splice(i, 1);
-            render();
+    function handleDayClick(y, m, d) {
+        const key = `${y}-${m+1}-${d}`;
+        if(isBulkMode) {
+            const dateObj = new Date(y, m, d);
+            const tt = timetable[dateObj.getDay()] || [];
+            if(attendanceData[key] && attendanceData[key].status === 'present' && attendanceData[key].attended.length === tt.length) {
+                delete attendanceData[key]; // Toggle off if already full present
+            } else {
+                attendanceData[key] = { status: 'present', attended: tt.map((_,i)=>i) };
+            }
+            localStorage.setItem('att_master_v7', JSON.stringify(attendanceData));
+            init();
+        } else {
+            openModal(y, m, d);
         }
     }
 
-    function save() {
-        localStorage.setItem('attendance_v4', JSON.stringify(subjects));
-        alert("Success: All data saved to local storage!");
+    function updateStats() {
+        let grandT = 0, grandA = 0;
+        let monthly = {};
+
+        Object.keys(attendanceData).forEach(key => {
+            const parts = key.split('-');
+            const d = new Date(parts[0], parts[1]-1, parts[2]);
+            const mKey = d.toLocaleString('default', { month: 'short', year: 'numeric' });
+            const data = attendanceData[key];
+            const cap = (timetable[d.getDay()] || []).length;
+            if(!monthly[mKey]) monthly[mKey] = { t:0, a:0 };
+            if(data.status === 'present') {
+                grandT += cap; grandA += data.attended.length;
+                monthly[mKey].t += cap; monthly[mKey].a += data.attended.length;
+            } else if(data.status === 'absent') {
+                grandT += cap; monthly[mKey].t += cap;
+            }
+        });
+
+        const perc = grandT === 0 ? 100 : Math.round((grandA / grandT) * 100);
+        document.getElementById('totalAvg').innerHTML = `<span class="${perc < 75 ? 'low-att' : ''}">${perc}%</span> <div style="font-size:0.8rem; color:gray;">Combined Average</div>`;
+
+        const goalMsg = document.getElementById('goalMessage');
+        if(perc >= 75) { goalMsg.innerHTML = "✅ Safe Zone (Above 75%)"; goalMsg.style.color = "var(--success)"; }
+        else {
+            const needed = Math.ceil((0.75 * grandT - grandA) / 0.25);
+            goalMsg.innerHTML = `⚠️ Below 75%. Attend ~${needed > 0 ? needed : 0} more periods.`;
+            goalMsg.style.color = "var(--danger)";
+        }
+
+        const monthUI = document.getElementById('monthStatsList');
+        monthUI.innerHTML = "";
+        Object.keys(monthly).forEach(m => {
+            const mp = Math.round((monthly[m].a / monthly[m].t) * 100);
+            monthUI.innerHTML += `<div class="month-row"><span>${m}</span><span class="${mp < 75 ? 'low-att' : ''}">${mp}%</span></div>`;
+        });
     }
 
-    // Run on start
-    render();
+    function openModal(y, m, d) {
+        selectedDateKey = `${y}-${m+1}-${d}`;
+        document.getElementById('modalDate').innerText = new Date(y, m, d).toDateString();
+        const list = document.getElementById('periodsList');
+        list.innerHTML = "";
+        const dayPeriods = timetable[new Date(y, m, d).getDay()] || [];
+        dayPeriods.forEach((sub, idx) => {
+            const check = (attendanceData[selectedDateKey]?.status === 'present' && attendanceData[selectedDateKey]?.attended.includes(idx)) ? 'checked' : '';
+            list.innerHTML += `<label style="display:flex; align-items:center; padding:10px; border-bottom:1px solid #eee; gap:10px;"><input type="checkbox" value="${idx}" ${check}> <span>${sub}</span></label>`;
+        });
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    function markFullPresent() {
+        const d = new Date(selectedDateKey.split('-')[0], selectedDateKey.split('-')[1]-1, selectedDateKey.split('-')[2]);
+        attendanceData[selectedDateKey] = { status: 'present', attended: (timetable[d.getDay()] || []).map((_,i)=>i) };
+        finalize();
+    }
+    function markFullAbsent() { attendanceData[selectedDateKey] = { status: 'absent', attended: [] }; finalize(); }
+    function markHoliday() { attendanceData[selectedDateKey] = { status: 'holiday', attended: [] }; finalize(); }
+    function saveDay() {
+        const checks = document.querySelectorAll('#periodsList input:checked');
+        const ids = Array.from(checks).map(c => parseInt(c.value));
+        if(ids.length > 0) attendanceData[selectedDateKey] = { status: 'present', attended: ids };
+        else delete attendanceData[selectedDateKey];
+        finalize();
+    }
+    function finalize() { localStorage.setItem('att_master_v7', JSON.stringify(attendanceData)); document.getElementById('modal').style.display = 'none'; init(); }
+    function resetAll() { if(confirm("Clear ALL data?")) { localStorage.clear(); location.reload(); } }
+    function renderEditor() {
+        const ed = document.getElementById('timetableEditor'); if(ed.innerHTML !== "") return;
+        ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach((d, i) => {
+            ed.innerHTML += `<div style="margin-bottom:8px;"><label>${d}:</label><input type="text" id="edit-${i}" value="${(timetable[i]||[]).join(', ')}"></div>`;
+        });
+    }
+    function saveTimetable() {
+        for(let i=0; i<7; i++) {
+            const val = document.getElementById(`edit-${i}`).value;
+            timetable[i] = val ? val.split(',').map(s=>s.trim()) : [];
+        }
+        localStorage.setItem('att_tt_v7', JSON.stringify(timetable)); alert("Timetable Saved!"); init();
+    }
+    function moveMonth(dir) { currentDate.setMonth(currentDate.getMonth() + dir); init(); }
+    init();
 </script>
-
 </body>
 </html>
